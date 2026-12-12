@@ -1,5 +1,25 @@
+from pathlib import Path
 import os
 import subprocess
+
+def is_git_repo():
+    currdir = Path.cwd()
+
+    while True:
+        git_folder = currdir/".git"
+        if git_folder.exists():
+            result = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], 
+                                    cwd=currdir, 
+                                    capture_output=True, 
+                                    text=True)
+            if result.returncode == 0 and result.stdout.strip() == "true":
+                return True
+            else:
+                return False
+        currdir = currdir.parent
+        if currdir.parent == currdir:
+            break
+    return False
 
 def get_root_dir():
     try:
@@ -12,6 +32,7 @@ def get_root_dir():
     
     except subprocess.CalledProcessError:
         return None
+
 
 def get_remote_repo():
     #checking if the current HEAD is detached
@@ -38,3 +59,9 @@ def get_remote_repo():
         return None
 
     return remote_address
+
+def main():
+    is_git_repo()
+    get_root_dir()
+
+main()
