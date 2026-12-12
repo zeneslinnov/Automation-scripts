@@ -1,14 +1,16 @@
 import os
 import subprocess
 
-cwd = os.getcwd()
+def get_root_dir():
+    try:
+        result =  subprocess.run(["git", "rev-parse", "--show-toplevel"],
+        capture_output = True, 
+        text = True, 
+        check=True)
+        
+        return result.subprocess.stdout.strip()
+    
+    except subprocess.CalledProcessError:
+        return None
 
-try:
-    result =  subprocess.run(["git", "rev-parse", "--show-toplevel"],
-    capture_output = True, 
-    text = True, 
-    check=True)
-    print(result.stdout)
-except subprocess.CalledProcessError:
-    print("Command Error")
-root_repo = result.stdout
+      
