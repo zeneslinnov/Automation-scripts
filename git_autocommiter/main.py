@@ -8,9 +8,33 @@ def get_root_dir():
         text = True, 
         check=True)
         
-        return result.subprocess.stdout.strip()
+        return result.stdout.strip()
     
     except subprocess.CalledProcessError:
         return None
 
-      
+def get_remote_repo():
+    #checking if the current HEAD is detached
+    try:
+        subprocess.run(["git", "symbolic-ref", "-q", "HEAD"], check=True)
+    except subprocess.CalledProcessError:
+        return None
+    #get the current active local branch
+    try:
+        active_curr_branch = subprocess.run(["git", "branch", "--show-current"], capture_output = True, text=True, check = True).stdout.strip()
+    except subprocess.CalledProcessError:
+        return None
+
+    #get the current remote repo name that is connected to the local repo by upstream branch
+    try:
+        remote_name = subprocess.run(["git", "config", "--get", f"branch.{active_curr_branch}.remote"], capture_output=True, text=True,check=True).stdout.strip()
+    except subprocess.CalledProcessError:
+        return None
+
+    #get the current remote repo address that is connected to the local repo by upstream branch
+    try:
+        remote_address = subprocess.run(["git", "remote", "get-url", f"{remote_name}"], capture_output=True, text=True, check=True).stdout.strip()
+    except subprocess.CalledProcessError:
+        return None
+
+    return remote_address
