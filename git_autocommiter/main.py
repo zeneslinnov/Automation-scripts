@@ -16,9 +16,9 @@ def is_git_repo():
                 return True
             else:
                 return False
-        currdir = currdir.parent
         if currdir.parent == currdir:
             break
+        currdir = currdir.parent
     return False
 
 def get_root_dir():
