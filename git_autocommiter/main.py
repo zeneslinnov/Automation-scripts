@@ -138,6 +138,12 @@ def stage_changes():
     except subprocess.CalledProcessError as e:
         raise RuntimeError(f"Error: {e}")
 
+def commit_changes(message):
+    try:
+        subprocess.run(["git", "commit", "-m", message], check = True)
+    except subprocess.CalledProcessError as e:
+        raise RuntimeError(f"Error: {e}")
+
 def main():
     is_git_repo()
     get_root_dir()
