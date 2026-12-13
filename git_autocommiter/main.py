@@ -132,6 +132,12 @@ def has_head_detached():
         return True
     raise RuntimeError(f"Error: {result.stderr}")
 
+def stage_changes():
+    try:
+        subprocess.run(["git", "add", "."], check = True)
+    except subprocess.CalledProcessError as e:
+        raise RuntimeError(f"Error: {e}")
+
 def main():
     is_git_repo()
     get_root_dir()
