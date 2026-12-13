@@ -71,6 +71,14 @@ def is_upstream_configured():
         raise RuntimeError(f"Error: {is_dest_configured.stderr}")
     
     return True
+
+def has_unstaged_changes():
+    result = subprocess.run(["git", "diff", "--exit-code"], capture_output=True, text=True)
+    if result.returncode == 0:
+        return False
+    elif result.returncode == 1:
+        return True
+    raise RuntimeError(f"Error: {result.stderr}")
     
 def get_remote_repo():
     #checking if the current HEAD is detached
