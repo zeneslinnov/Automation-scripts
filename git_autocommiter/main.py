@@ -33,6 +33,18 @@ def get_root_dir():
     except subprocess.CalledProcessError:
         return None
 
+def is_remote_repo_exist():
+    try:
+        result = subprocess.run(["git", "remote"], capture_output=True, text=True, check=True)
+        if result.returncode == 0:
+            if result.stdout == "":
+                return False
+            elif result.stdout != "":
+                return True
+        else:
+            raise RuntimeError(f"Error: {result.stderr}")
+    except subprocess.CalledProcessError as e:
+        raise RuntimeError(f"Error: {e}")
 
 def get_remote_repo():
     #checking if the current HEAD is detached
