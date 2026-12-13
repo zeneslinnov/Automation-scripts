@@ -46,17 +46,12 @@ def is_remote_repo_exist():
     except subprocess.CalledProcessError as e:
         raise RuntimeError(f"Error: {e}")
 
-def is_upstream_configured():
+def is_upstream_configured(active_curr_branch):
     #checking if the current HEAD is detached
     try:
         subprocess.run(["git", "symbolic-ref", "-q", "HEAD"], check=True)
     except subprocess.CalledProcessError as e:
         raise RuntimeError(f"Error: {e}")
-
-    result = subprocess.run(["git", "branch", "--show-current"], capture_output=True, text=True)
-    if result.returncode != 0:
-        raise RuntimeError(f"Error: {result.stderr}")
-    active_curr_branch = result.stdout.strip()
     
     is_remote_configured = subprocess.run(["git", "config", "--get", f"branch.{active_curr_branch}.remote"], capture_output=True, text=True)
     if is_remote_configured.returncode == 1:
@@ -111,15 +106,11 @@ def has_unpushed_commits():
     except ValueError as e:
         raise RuntimeError(f"Error: {e}")
 
-def get_remote_repo():
+#refactor this later
+def get_remote_repo(active_curr_branch):
     #checking if the current HEAD is detached
     try:
         subprocess.run(["git", "symbolic-ref", "-q", "HEAD"], check=True)
-    except subprocess.CalledProcessError:
-        return None
-    #get the current active local branch name
-    try:
-        active_curr_branch = subprocess.run(["git", "branch", "--show-current"], capture_output = True, text=True, check = True).stdout.strip()
     except subprocess.CalledProcessError:
         return None
 
@@ -136,6 +127,13 @@ def get_remote_repo():
         return None
 
     return remote_address
+
+def get_active_curr_branch():
+    result = subprocess.run(["git", "branch", "--show-current"], capture_output=True, text=True)
+    if result.returncode != 0:
+        raise RuntimeError(f"Error: {result.stderr}")
+    active_branch = result.stdout.strip()
+    return active_branch
 
 def main():
     is_git_repo()
