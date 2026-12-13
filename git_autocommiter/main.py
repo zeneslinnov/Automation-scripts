@@ -87,7 +87,30 @@ def has_staged_changes():
     elif result.returncode == 1:
         return True
     raise RuntimeError(f"Error: {result.stderr}")
-    
+
+def has_unpushed_commits():
+    fetch_result = subprocess.run(["git", "fetch"], capture_output=True, text=True)
+    if fetch_result.returncode != 0:
+        raise RuntimeError(f"Error: {fetch_result.stderr}")
+
+    result = subprocess.run(["git", "rev-list", "--left-right", "--count", "HEAD...@{u}"], capture_output=True, text=True)
+    if result.returncode != 0:
+        raise RuntimeError(f"Error: {result.stderr}")
+
+    try:
+        loc, ups = result.stdout.strip().split()
+        loc = int(loc)
+        ups = int(ups)
+
+        if loc > 0 and ups == 0:
+            return True
+        elif loc > 0 and ups > 0:
+            raise RuntimeError("A divergent branch")
+        else:
+            return False
+    except ValueError as e:
+        raise RuntimeError(f"Error: {e}")
+
 def get_remote_repo():
     #checking if the current HEAD is detached
     try:
