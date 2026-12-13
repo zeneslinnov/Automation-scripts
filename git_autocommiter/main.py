@@ -37,22 +37,48 @@ def is_remote_repo_exist():
     try:
         result = subprocess.run(["git", "remote"], capture_output=True, text=True, check=True)
         if result.returncode == 0:
-            if result.stdout == "":
+            if result.stdout.strip() == "":
                 return False
-            elif result.stdout != "":
+            elif result.stdout.strip() != "":
                 return True
         else:
             raise RuntimeError(f"Error: {result.stderr}")
     except subprocess.CalledProcessError as e:
         raise RuntimeError(f"Error: {e}")
 
+def is_upstream_configured():
+    #checking if the current HEAD is detached
+    try:
+        subprocess.run(["git", "symbolic-ref", "-q", "HEAD"], check=True)
+    except subprocess.CalledProcessError as e:
+        raise RuntimeError(f"Error: {e}")
+
+    result = subprocess.run(["git", "branch", "--show-current"], capture_output=True, text=True)
+    if result.returncode != 0:
+        raise RuntimeError(f"Error: {result.stderr}")
+    active_curr_branch = result.stdout.strip()
+    
+    is_remote_configured = subprocess.run(["git", "config", "--get", f"branch.{active_curr_branch}.remote"], capture_output=True, text=True)
+    if is_remote_configured.returncode == 1:
+        return False
+    elif is_remote_configured.returncode != 0:
+        raise RuntimeError(f"Error: {is_remote_configured.stderr}")
+    
+    is_dest_configured = subprocess.run(["git", "config", "--get", f"branch.{active_curr_branch}.merge"], capture_output=True, text=True)
+    if is_dest_configured.returncode == 1:
+        return False
+    elif is_dest_configured.returncode != 0:
+        raise RuntimeError(f"Error: {is_dest_configured.stderr}")
+    
+    return True
+    
 def get_remote_repo():
     #checking if the current HEAD is detached
     try:
         subprocess.run(["git", "symbolic-ref", "-q", "HEAD"], check=True)
     except subprocess.CalledProcessError:
         return None
-    #get the current active local branch
+    #get the current active local branch name
     try:
         active_curr_branch = subprocess.run(["git", "branch", "--show-current"], capture_output = True, text=True, check = True).stdout.strip()
     except subprocess.CalledProcessError:
