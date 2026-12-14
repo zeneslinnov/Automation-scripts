@@ -1,5 +1,5 @@
 from pathlib import Path
-import os
+import sys
 import subprocess
 
 def is_git_repo():
@@ -100,7 +100,6 @@ def has_unpushed_commits():
     except ValueError as e:
         raise RuntimeError(f"Error: {e}")
 
-#refactor this later
 def get_remote_url(active_curr_branch):
     try:
         #checking if the current HEAD is detached
@@ -151,7 +150,40 @@ def push_changes():
         raise RuntimeError(f"Error: {e}")
 
 def main():
-    is_git_repo()
-    get_root_dir()
+    try:
+        if not is_git_repo():
+            raise RuntimeError("This is not a git repository")
+        
+        if not is_remote_repo_exist():
+            raise RuntimeError("No remote repository found")
+        
+        if has_head_detached():
+            raise RuntimeError("A detached HEAD occured")
+        
+        curr_branch = get_active_curr_branch()
+        
+        if not is_upstream_configured(curr_branch):
+            raise RuntimeError("Upstream branch is not configured yet")
+
+        if has_unstaged_changes():
+            stage_changes()
+        else:
+            print("There is no unstaged changes")
+
+        if has_staged_changes():
+            mess = input("Enter your commit message here: ")
+            commit_changes(mess)
+        else:
+            print("There is no staged changes")
+
+        if has_unpushed_commits():
+            push_changes()
+        else:
+            print("No unpushed commits")
+
+        print("Done!")
+    except RuntimeError as e:
+        print(f"Error: {e}")
+        sys.exit(1)
 
 main()
