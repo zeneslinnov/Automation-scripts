@@ -188,7 +188,7 @@ def main():
         else:
             print("No unpushed commits")
 
-        print("Done!")
+        print("Program finished!")
     except RuntimeError as e:
         print(f"Error: {e}")
         sys.exit(1)
