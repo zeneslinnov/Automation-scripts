@@ -121,20 +121,16 @@ def has_unpushed_commits():
     except ValueError as e:
         raise RuntimeError(f"Error: {e}")
 
-def get_remote_url(active_curr_branch):
+def is_remote_registered(active_curr_branch):
     try:
-        #checking if the current HEAD is detached
-        subprocess.run(["git", "symbolic-ref", "-q", "HEAD"], check=True)
-
         #get the current remote repo name that is connected to the local repo by upstream branch
         remote_name = subprocess.run(["git", "config", "--get", f"branch.{active_curr_branch}.remote"], capture_output=True, text=True,check=True).stdout.strip()
 
         #get the current remote repo address that is connected to the local repo by upstream branch
-        remote_url = subprocess.run(["git", "remote", "get-url", f"{remote_name}"], capture_output=True, text=True, check=True).stdout.strip()
+        subprocess.run(["git", "remote", "get-url", f"{remote_name}"], capture_output=True, text=True, check=True)
+        return True
     except subprocess.CalledProcessError as e:
         raise RuntimeError(f"Error: {e}")
-
-    return remote_url
 
 def get_active_curr_branch():
     result = subprocess.run(["git", "branch", "--show-current"], capture_output=True, text=True)
@@ -183,10 +179,10 @@ def main():
         
         curr_branch = get_active_curr_branch()
 
-        if can_access_remote(curr_branch):
+        if not is_upstream_configured(curr_branch):
+            raise RuntimeError("Upstream branch is not configured yet")
 
-            if not is_upstream_configured(curr_branch):
-                raise RuntimeError("Upstream branch is not configured yet")
+        if is_remote_registered(curr_branch) and can_access_remote(curr_branch):
 
             if has_unstaged_changes() or has_untracked_files():
                 stage_changes()
