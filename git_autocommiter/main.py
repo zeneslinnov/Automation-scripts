@@ -36,13 +36,9 @@ def get_root_dir():
 def is_remote_repo_exist():
     try:
         result = subprocess.run(["git", "remote"], capture_output=True, text=True, check=True)
-        if result.returncode == 0:
-            if result.stdout.strip() == "":
-                return False
-            elif result.stdout.strip() != "":
-                return True
-        else:
-            raise RuntimeError(f"Error: {result.stderr}")
+        if result.stdout.strip() == "":
+            return False
+        return True
     except subprocess.CalledProcessError as e:
         raise RuntimeError(f"Error: {e}")
 
