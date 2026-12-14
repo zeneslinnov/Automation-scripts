@@ -42,6 +42,20 @@ def is_remote_repo_exist():
     except subprocess.CalledProcessError as e:
         raise RuntimeError(f"Error: {e}")
 
+def can_access_remote(active_curr_branch):
+    name_result = subprocess.run(["git", "config", "--get", f"branch.{active_curr_branch}.remote"], capture_output=True, text=True)
+    if name_result.returncode == 0:
+        remote_name = name_result.stdout.strip()
+        if remote_name == ".":
+            raise RuntimeError("Not an external repository")
+        elif remote_name == "":
+            raise RuntimeError("Not a valid repository name")
+        result = subprocess.run(["git", "ls-remote", remote_name], capture_output=True, text=True)
+        if result.returncode == 0:
+            return True
+        raise RuntimeError(f"Error: {result.stderr}")
+    raise RuntimeError(f"Error: {name_result.stderr}")
+
 def is_upstream_configured(active_curr_branch):
     is_remote_configured = subprocess.run(["git", "config", "--get", f"branch.{active_curr_branch}.remote"], capture_output=True, text=True)
     if is_remote_configured.returncode == 1:
@@ -168,27 +182,29 @@ def main():
             raise RuntimeError("A detached HEAD occured")
         
         curr_branch = get_active_curr_branch()
-        
-        if not is_upstream_configured(curr_branch):
-            raise RuntimeError("Upstream branch is not configured yet")
 
-        if has_unstaged_changes() or has_untracked_files():
-            stage_changes()
-        else:
-            print("There is no unstaged changes")
+        if can_access_remote(curr_branch):
 
-        if has_staged_changes():
-            mess = input("Enter your commit message here: ")
-            commit_changes(mess)
-        else:
-            print("There is no staged changes")
+            if not is_upstream_configured(curr_branch):
+                raise RuntimeError("Upstream branch is not configured yet")
 
-        if has_unpushed_commits():
-            push_changes()
-        else:
-            print("No unpushed commits")
+            if has_unstaged_changes() or has_untracked_files():
+                stage_changes()
+            else:
+                print("There is no unstaged changes")
 
-        print("Program finished!")
+            if has_staged_changes():
+                mess = input("Enter your commit message here: ")
+                commit_changes(mess)
+            else:
+                print("There is no staged changes")
+
+            if has_unpushed_commits():
+                push_changes()
+            else:
+                print("No unpushed commits")
+
+            print("Program finished!")
     except RuntimeError as e:
         print(f"Error: {e}")
         sys.exit(1)
