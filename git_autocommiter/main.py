@@ -61,6 +61,17 @@ def is_upstream_configured(active_curr_branch):
     
     return True
 
+def has_untracked_files():
+    try:
+        result = subprocess.run(["git", "ls-files","--others", "--exclude-standard"], capture_output=True, text=True, check=True)
+        untracked_files = result.stdout.strip()
+        if untracked_files == "":
+            return False
+        else:
+            return True
+    except subprocess.CalledProcessError as e:
+        raise RuntimeError(f"Error: {e}")
+
 def has_unstaged_changes():
     result = subprocess.run(["git", "diff", "--exit-code"], capture_output=True, text=True)
     if result.returncode == 0:
@@ -165,7 +176,7 @@ def main():
         if not is_upstream_configured(curr_branch):
             raise RuntimeError("Upstream branch is not configured yet")
 
-        if has_unstaged_changes():
+        if has_unstaged_changes() or has_untracked_files():
             stage_changes()
         else:
             print("There is no unstaged changes")
